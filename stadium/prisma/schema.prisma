@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum SeatMasterStatus {
+  AVAILABLE
+  UNAVAILABLE
+}
+
+enum MatchStatus {
+  UPCOMING
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  CLICK
+  PAYME
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING_PAYMENT
+  PAID
+  CANCELLED
+  EXPIRED
+}
+
+enum TicketStatus {
+  RESERVED
+  ACTIVE
+  USED
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  phone        String?
+  passwordHash String
+  role         Role      @default(USER)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+}
+
+model Tribune {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  name          String
+  description   String
+  hasRoof       Boolean  @default(false)
+  color         String
+  cameraPosX    Float
+  cameraPosY    Float
+  cameraPosZ    Float
+  cameraTargetX Float
+  cameraTargetY Float
+  cameraTargetZ Float
+  sectors       Sector[]
+}
+
+model Sector {
+  id            String             @id @default(cuid())
+  code          String             @unique
+  name          String
+  tribuneId     String
+  tribune       Tribune            @relation(fields: [tribuneId], references: [id], onDelete: Cascade)
+  tier          String
+  basePrice     Int
+  isActive      Boolean            @default(true)
+  sortOrder     Int                @default(0)
+  startAngle    Float
+  endAngle      Float
+  cameraPosX    Float
+  cameraPosY    Float
+  cameraPosZ    Float
+  cameraTargetX Float
+  cameraTargetY Float
+  cameraTargetZ Float
+  rows          Row[]
+  seats         Seat[]
+  matchPrices   MatchSectorPrice[]
+}
+
+model Row {
+  id            String @id @default(cuid())
+  sectorId      String
+  sector        Sector @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  rowNumber     Int
+  label         String
+  elevationY    Float
+  radiusOffset  Float
+  cameraPosX    Float
+  cameraPosY    Float
+  cameraPosZ    Float
+  cameraTargetX Float
+  cameraTargetY Float
+  cameraTargetZ Float
+  seats         Seat[]
+
+  @@unique([sectorId, rowNumber])
+}
+
+model Seat {
+  id         String           @id @default(cuid())
+  sectorId   String
+  sector     Sector           @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  rowId      String
+  row        Row              @relation(fields: [rowId], references: [id], onDelete: Cascade)
+  seatNumber Int
+  label      String
+  posX       Float
+  posY       Float
+  posZ       Float
+  rotY       Float
+  status     SeatMasterStatus @default(AVAILABLE)
+  tickets    Ticket[]
+
+  @@unique([rowId, seatNumber])
+  @@index([sectorId])
+}
+
+model Match {
+  id                  String             @id @default(cuid())
+  title               String
+  competition         String
+  homeTeam            String             @default("PFC Navbahor Namangan")
+  awayTeam            String
+  homeLogoColor       String             @default("#FACC15")
+  awayLogoColor       String             @default("#38BDF8")
+  kickoffAt           DateTime
+  status              MatchStatus        @default(UPCOMING)
+  priceMultiplier     Float              @default(1.0)
+  isFeatured          Boolean            @default(false)
+  description         String?
+  isPrototypeSchedule Boolean            @default(true)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  sectorPrices        MatchSectorPrice[]
+  bookings            Booking[]
+  tickets             Ticket[]
+}
+
+model MatchSectorPrice {
+  id       String @id @default(cuid())
+  matchId  String
+  match    Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  sectorId String
+  sector   Sector @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  price    Int
+
+  @@unique([matchId, sectorId])
+}
+
+model Booking {
+  id                String          @id @default(cuid())
+  referenceCode     String          @unique
+  userId            String
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchId           String
+  match             Match           @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  totalAmount       Int
+  paymentProvider   PaymentProvider
+  paymentStatus     PaymentStatus   @default(PENDING_PAYMENT)
+  providerTxId      String?
+  providerPayload   String?
+  verifiedByAdminId String?
+  verifiedAt        DateTime?
+  verificationNote  String?
+  expiresAt         DateTime
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  tickets           Ticket[]
+
+  @@index([userId])
+  @@index([matchId])
+}
+
+model Ticket {
+  id            String       @id @default(cuid())
+  bookingId     String
+  booking       Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  matchId       String
+  match         Match        @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  seatId        String
+  seat          Seat         @relation(fields: [seatId], references: [id], onDelete: Cascade)
+  price         Int
+  qrToken       String       @unique
+  status        TicketStatus @default(RESERVED)
+  activeLockKey String?      @unique
+  createdAt     DateTime     @default(now())
+
+  @@index([matchId, seatId])
+}

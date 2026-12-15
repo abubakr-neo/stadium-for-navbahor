@@ -1,0 +1,49 @@
+{
+  "name": "navbahor-3d-stadium",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:push": "tsx prisma/push-pglite.ts",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:setup": "tsx prisma/push-pglite.ts && tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.8",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@prisma/driver-adapter-utils": "^7.10.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "bcryptjs": "^3.0.2",
+    "framer-motion": "^12.34.3",
+    "lucide-react": "^0.577.0",
+    "next": "16.5.1",
+    "pg": "^8.18.0",
+    "prisma-pglite": "^3.0.2",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@prisma/config": "^7.10.1",
+    "@tailwindcss/postcss": "^4.1.18",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.15.5",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.175.0",
+    "eslint": "^9.39.1",
+    "eslint-config-next": "16.5.1",
+    "prisma": "^7.10.1",
+    "tailwindcss": "^4.1.18",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
