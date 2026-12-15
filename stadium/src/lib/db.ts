@@ -14,6 +14,7 @@ async function createPrismaClient(): Promise<PrismaClient> {
   const usePglite = process.env.USE_PGLITE !== "false";
 
   if (usePglite) {
+    // PGlite for local development only - stores database in local filesystem
     const dbDir = path.resolve(
       process.cwd(),
       process.env.PGLITE_DATA_DIR || "./prisma/pglite-data"
@@ -37,17 +38,25 @@ async function createPrismaClient(): Promise<PrismaClient> {
       await pglite.exec(initSql);
     }
 
+    // Use Prisma adapter for PGlite
     const adapter = new PrismaPGliteAdapterFactory(pglite);
-    return new PrismaClient({ adapter });
+    const prisma = new PrismaClient({ adapter });
+    return prisma;
   }
 
+  // Production: use external PostgreSQL via DATABASE_URL
+  // Do NOT use PGlite in production because Netlify serverless functions
+  // have ephemeral filesystems - data would not persist between requests.
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
-    throw new Error("DATABASE_URL must be configured when USE_PGLITE=false");
+    throw new Error(
+      "DATABASE_URL must be configured for production (set USE_PGLITE=false and provide DATABASE_URL)"
+    );
   }
   const pool = new Pool({ connectionString });
   const adapter = new PrismaPg(pool);
-  return new PrismaClient({ adapter });
+  const prisma = new PrismaClient({ adapter });
+  return prisma;
 }
 
 export async function getDb(): Promise<PrismaClient> {
